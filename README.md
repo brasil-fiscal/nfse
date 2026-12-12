@@ -2,7 +2,7 @@
 
 Lib open-source em TypeScript para emissao de **NFSe (Nota Fiscal de Servico Eletronica)** no Brasil. Padrao Nacional (ADN / SEFIN Nacional). Parte do ecossistema [`@brasil-fiscal`](https://github.com/brasil-fiscal).
 
-> **Status: Beta.** Emissao, consulta, cancelamento e download do DANFSe implementados e cobertos por testes. Os detalhes de leiaute (formato exato de alguns campos e do Id do evento) devem ser validados contra o ambiente de producao restrita do ADN antes do uso em producao.
+> **Status: Beta.** Emissao, consulta, cancelamento e geracao do DANFSe implementados e cobertos por testes. Os detalhes de leiaute (formato exato de alguns campos e do Id do evento) devem ser validados contra o ambiente de producao restrita do ADN antes do uso em producao.
 
 ## O que eh a NFS-e Padrao Nacional?
 
@@ -97,11 +97,15 @@ console.log(cancelamento.registrado); // true
 ### DANFSe (PDF)
 
 ```typescript
+// Pela chave: consulta o XML no ADN e gera o PDF localmente
 const pdf = await nfse.danfse(resultado.chaveAcesso); // Buffer
 writeFileSync('./danfse.pdf', pdf);
+
+// Com o XML em maos (ex.: resultado.xmlNfse), sem chamar o ADN
+const pdf2 = await nfse.danfseLocal(xmlNfse);
 ```
 
-> O endpoint do DANFSe do ADN e instavel (502/503). O **XML** (via `consultar`) e o documento legalmente valido; o PDF e apenas representacao.
+> A API de DANFSe do ADN (`GET /danfse/{chave}`) foi descontinuada pela NT 008/2026: o PDF agora e sempre gerado pela lib (requer `pdfkit`; `qrcode` opcional). O **XML** e o documento legalmente valido; o PDF e apenas representacao.
 
 ## API
 
@@ -111,7 +115,8 @@ writeFileSync('./danfse.pdf', pdf);
 | `emitir(dps)` | Emite a NFS-e a partir da DPS | `EmitirResult` |
 | `consultar(chave)` | Consulta a NFS-e por chave de acesso (50 digitos) | `ConsultarResult` |
 | `cancelar(input)` | Registra o evento de cancelamento (e101101) | `CancelarResult` |
-| `danfse(chave)` | Baixa o PDF do DANFSe | `Buffer` |
+| `danfse(chave)` | Consulta o XML no ADN e gera o PDF do DANFSe | `Buffer` |
+| `danfseLocal(xml)` | Gera o PDF do DANFSe a partir do XML, sem chamar o ADN | `Buffer` |
 
 Respostas nao-2xx (fora 404 na consulta) lancam `NFSeRejectError` com `statusCode` e a lista de `erros` do ADN.
 

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NFS-e sintetica para os testes do DANFSe: CNPJ/CPF de exemplo, sem dados reais. -->
+<NFSe versao="1.01" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="NFS51056062211222333000181000000000000126113842445389">
+    <xLocEmi>Matupá</xLocEmi>
+    <xLocPrestacao>Matupá</xLocPrestacao>
+    <nNFSe>1</nNFSe>
+    <cLocIncid>5105606</cLocIncid>
+    <xLocIncid>Matupá</xLocIncid>
+    <xTribNac>Lubrificação, limpeza, lustração, revisão, carga e recarga, conserto, restauração, blindagem, manutenção e conservação de máquinas, veículos, aparelhos, equipamentos, motores, elevadores ou de qualquer objeto (exceto peças e partes empregadas, que ficam sujeitas ao ICMS).</xTribNac>
+    <verAplic>SefinNac_Pre_1.4.0</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <procEmi>1</procEmi>
+    <cStat>100</cStat>
+    <dhProc>2026-11-03T14:27:18-03:00</dhProc>
+    <nDFSe>1</nDFSe>
+    <emit>
+      <CNPJ>11222333000181</CNPJ>
+      <IM>12345</IM>
+      <xNome>OFICINA EXEMPLO COMERCIO DE BICICLETAS LTDA</xNome>
+      <enderNac>
+        <xLgr>RUA 23</xLgr>
+        <nro>3408</nro>
+        <xBairro>CENTRO</xBairro>
+        <cMun>5105606</cMun>
+        <UF>MT</UF>
+        <CEP>78525000</CEP>
+      </enderNac>
+      <email>contato@exemplo.com.br</email>
+    </emit>
+    <valores>
+      <vBC>20.00</vBC>
+      <pAliqAplic>3.00</pAliqAplic>
+      <vISSQN>0.60</vISSQN>
+      <vLiq>20.00</vLiq>
+    </valores>
+    <DPS versao="1.01">
+      <infDPS Id="DPS510560621122233300018100001000000000000030">
+        <tpAmb>1</tpAmb>
+        <dhEmi>2026-11-03T14:27:00-03:00</dhEmi>
+        <verAplic>brasil-fiscal-nfse</verAplic>
+        <serie>00001</serie>
+        <nDPS>30</nDPS>
+        <dCompet>2026-10-31</dCompet>
+        <tpEmit>1</tpEmit>
+        <cLocEmi>5105606</cLocEmi>
+        <prest>
+          <CNPJ>11222333000181</CNPJ>
+          <regTrib>
+            <opSimpNac>3</opSimpNac>
+            <regApTribSN>1</regApTribSN>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CPF>52998224725</CPF>
+          <xNome>Fulano de Tal &amp; Cia</xNome>
+          <end>
+            <endNac>
+              <cMun>5105606</cMun>
+              <CEP>78525000</CEP>
+            </endNac>
+            <xLgr>AV. BRASIL</xLgr>
+            <nro>100</nro>
+            <xBairro>JARDIM</xBairro>
+          </end>
+        </toma>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>5105606</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>140101</cTribNac>
+            <xDescServ>ALINHAMENTO DE GANCHEIRA</xDescServ>
+          </cServ>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>20.00</vServ>
+          </vServPrest>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <tpRetISSQN>1</tpRetISSQN>
+            </tribMun>
+            <totTrib>
+              <pTotTribSN>18.00</pTotTribSN>
+            </totTrib>
+          </trib>
+        </valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>

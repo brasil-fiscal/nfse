@@ -1,4 +1,4 @@
-import { A1CertificateProvider } from '@brasil-fiscal/core';
+import { A1CertificateProvider, DFeError } from '@brasil-fiscal/core';
 import type { CertificateProvider, XmlSigner } from '@brasil-fiscal/core';
 import { NFSeXmlBuilder } from '../contracts/NFSeXmlBuilder';
 import { NFSeTransport } from '../contracts/NFSeTransport';
@@ -10,7 +10,6 @@ import { ConsultarNFSeUseCase } from '../application/use-cases/ConsultarNFSeUseC
 import { ConsultarDpsUseCase } from '../application/use-cases/ConsultarDpsUseCase';
 import { ConsultarEventosUseCase } from '../application/use-cases/ConsultarEventosUseCase';
 import { CancelarNFSeUseCase } from '../application/use-cases/CancelarNFSeUseCase';
-import { BaixarDanfseUseCase } from '../application/use-cases/BaixarDanfseUseCase';
 import { GerarDanfseUseCase } from '../application/use-cases/GerarDanfseUseCase';
 import type { DanfseOptions } from '../infra/danfse/DanfseGenerator';
 import { CancelamentoEventoBuilder } from '../infra/xml/CancelamentoEventoBuilder';
@@ -153,17 +152,17 @@ export class NFSeCore {
   }
 
   /**
-   * Baixa o PDF do DANFSe no ADN pela chave de acesso. Retorna os bytes do PDF.
-   * O endpoint é instável (502/503); prefira o XML (via `consultar`) como cópia legal.
+   * PDF do DANFSe pela chave de acesso: busca o XML da NFS-e no ADN e gera o PDF
+   * localmente. A API de DANFSe do ADN (GET /danfse/{chave}) foi descontinuada
+   * pela NT 008/2026; a geracao passou a ser responsabilidade do emissor.
+   * Quem ja tem o XML pode chamar `danfseLocal` direto e evitar a consulta.
    */
-  async danfse(chaveAcesso: string): Promise<Buffer> {
-    const useCase = new BaixarDanfseUseCase({
-      certificate: this.certificate,
-      transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
-    });
-
-    return useCase.execute(chaveAcesso);
+  async danfse(chaveAcesso: string, options?: DanfseOptions): Promise<Buffer> {
+    const consulta = await this.consultar(chaveAcesso);
+    if (!consulta.encontrada || !consulta.xmlNfse) {
+      throw new DFeError(`NFS-e não encontrada no ADN: ${chaveAcesso}`);
+    }
+    return this.danfseLocal(consulta.xmlNfse, options);
   }
 
   /**

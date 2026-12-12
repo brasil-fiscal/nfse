@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { NFSeCore } from '../src/core/NFSeCore';
 import { gzipBase64, gunzipBase64 } from '../src/shared/helpers/compression';
 import type { NFSeTransport, NFSeHttpResponse, NFSeBinaryResponse } from '../src/contracts/NFSeTransport';
@@ -164,24 +166,31 @@ test('substituir emite nova DPS com o grupo subst e retorna EmitirResult', async
   assert.equal(result.autorizada, true);
 });
 
-test('danfse faz GET binário em /danfse/{chave} e devolve o PDF', async () => {
-  const chave = '8'.repeat(50);
-  const pdf = Buffer.from([0x25, 0x50, 0x44, 0x46]);
-  let sentUrl = '';
-  const transport: NFSeTransport = {
+const XML_NFSE = readFileSync(join(__dirname, 'fixtures', 'nfse-autorizada.xml'), 'utf-8');
+const CHAVE_FIXTURE = '51056062211222333000181000000000000126113842445389';
+
+function transportConsulta(statusCode: number, urls: string[]): NFSeTransport {
+  return {
     async postJson(): Promise<NFSeHttpResponse> {
       throw new Error('não usado neste teste');
     },
-    async get(): Promise<NFSeHttpResponse> {
-      throw new Error('não usado neste teste');
+    async get(url): Promise<NFSeHttpResponse> {
+      urls.push(url);
+      const body =
+        statusCode === 200
+          ? JSON.stringify({ chaveAcesso: CHAVE_FIXTURE, nfseXmlGZipB64: gzipBase64(XML_NFSE) })
+          : '';
+      return { statusCode, body };
     },
     async getBinary(url): Promise<NFSeBinaryResponse> {
-      sentUrl = url;
-      return { statusCode: 200, body: pdf };
+      urls.push(url);
+      throw new Error('a API /danfse do ADN foi descontinuada (NT 008/2026)');
     }
   };
+}
 
-  const core = NFSeCore.create({
+function coreCom(transport: NFSeTransport): NFSeCore {
+  return NFSeCore.create({
     pfx: Buffer.alloc(0),
     senha: '',
     ambiente: 'homologacao',
@@ -189,8 +198,22 @@ test('danfse faz GET binário em /danfse/{chave} e devolve o PDF', async () => {
     certificate: fakeCertProvider(),
     transport
   });
+}
 
-  const result = await core.danfse(chave);
-  assert.equal(sentUrl, `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/danfse/${chave}`);
-  assert.deepEqual(result, pdf);
+test('danfse busca o XML da NFS-e no ADN e gera o PDF localmente (NT 008/2026)', async () => {
+  const urls: string[] = [];
+  const pdf = await coreCom(transportConsulta(200, urls)).danfse(CHAVE_FIXTURE);
+
+  assert.deepEqual(urls, [
+    `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse/${CHAVE_FIXTURE}`
+  ]);
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+});
+
+test('danfse de NFS-e inexistente lança erro em vez de gerar PDF vazio', async () => {
+  const urls: string[] = [];
+  await assert.rejects(
+    () => coreCom(transportConsulta(404, urls)).danfse(CHAVE_FIXTURE),
+    /não encontrada/
+  );
 });

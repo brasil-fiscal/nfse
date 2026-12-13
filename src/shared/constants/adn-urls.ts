@@ -8,16 +8,29 @@
 
 export type NFSeEnvironment = 'homologacao' | 'producao';
 
-const ADN_URLS: Record<NFSeEnvironment, string> = {
-  homologacao: 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional',
-  producao: 'https://sefin.nfse.gov.br/SefinNacional'
+/**
+ * Leiaute da DPS/NFS-e. Em producao os dois rodam em paralelo, em bases
+ * diferentes: 1.01 (NT 004 + NT 007) em /SefinNacional e 1.02 (NT 009: CNPJ e
+ * chave alfanumericos) em /v2. A producao restrita tem um endpoint so.
+ */
+export type LeiauteNFSe = '1.01' | '1.02';
+
+const ADN_URLS: Record<NFSeEnvironment, Record<LeiauteNFSe, string>> = {
+  homologacao: {
+    '1.01': 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional',
+    '1.02': 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional'
+  },
+  producao: {
+    '1.01': 'https://sefin.nfse.gov.br/SefinNacional',
+    '1.02': 'https://sefin.nfse.gov.br/v2'
+  }
 };
 
 /**
- * URL base da API REST do ADN (Ambiente de Dados Nacional).
+ * URL base da API REST da Sefin Nacional/ADN para o ambiente e o leiaute.
  */
-export function getAdnBaseUrl(environment: NFSeEnvironment): string {
-  return ADN_URLS[environment];
+export function getAdnBaseUrl(environment: NFSeEnvironment, leiaute: LeiauteNFSe = '1.01'): string {
+  return ADN_URLS[environment][leiaute];
 }
 
 /**

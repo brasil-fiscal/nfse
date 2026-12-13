@@ -2,7 +2,7 @@
 export type MotivoCancelamento = 1 | 2 | 9;
 
 export type CancelamentoInput = {
-  readonly chaveAcesso: string; // 50 dígitos da NFS-e a cancelar
+  readonly chaveAcesso: string; // 50 posições da NFS-e a cancelar (alfanuméricas no 1.02)
   readonly cMotivo: MotivoCancelamento;
   readonly xMotivo: string; // descrição do motivo (15 a 255 caracteres)
   readonly autorCnpj?: string; // CNPJ do autor do evento

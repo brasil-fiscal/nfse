@@ -29,9 +29,20 @@ const nfse = NFSeCore.create({
   pfx: readFileSync('./certificado.pfx'),
   senha: 'senha-do-certificado',
   ambiente: 'homologacao',      // 'homologacao' (producao restrita) | 'producao'
-  codigoMunicipio: '3106200'    // codigo IBGE do municipio emissor
+  codigoMunicipio: '3106200',   // codigo IBGE do municipio emissor
+  leiaute: '1.01'               // '1.01' (padrao) | '1.02' (NT 009)
 });
 ```
+
+#### Leiaute 1.01 x 1.02
+
+Em producao a Sefin Nacional roda os dois leiautes em paralelo, em bases diferentes: **1.01** em `/SefinNacional` e **1.02** (NT SE/CGNFS-e 009) em `/v2`. A producao restrita tem um endpoint so. Com `leiaute: '1.02'` a lib:
+
+- envia DPS e pedido de evento com `versao="1.02"` para a base `/v2` (em producao);
+- aceita **CNPJ alfanumerico** no prestador, no tomador e no autor do evento, e chave de acesso alfanumerica (substituicao e cancelamento);
+- move `finNFSe` e `indDest` para `infDPS` (obrigatorios; sem `ibsCbs` vao como `0`) e grava CST/cClassTrib direto em `IBSCBS/valores/trib`.
+
+O padrao continua `1.01` para nao mudar quem ja emite. Os XSDs oficiais das duas versoes estao em `schemas/`.
 
 ### Emitir
 
@@ -64,7 +75,7 @@ const resultado = await nfse.emitir({
 });
 
 console.log(resultado.autorizada);   // true
-console.log(resultado.chaveAcesso);  // 50 digitos gerados pelo ADN
+console.log(resultado.chaveAcesso);  // 50 posicoes geradas pelo ADN (alfanumericas no 1.02)
 writeFileSync('./nfse.xml', resultado.xmlNfse);
 ```
 
@@ -103,9 +114,14 @@ writeFileSync('./danfse.pdf', pdf);
 
 // Com o XML em maos (ex.: resultado.xmlNfse), sem chamar o ADN
 const pdf2 = await nfse.danfseLocal(xmlNfse);
+
+// Marcas d'agua e canhoto (opcional na NT 008)
+const pdf3 = await nfse.danfseLocal(xmlNfse, { cancelada: true, substituida: false, canhoto: false });
 ```
 
 > A API de DANFSe do ADN (`GET /danfse/{chave}`) foi descontinuada pela NT 008/2026: o PDF agora e sempre gerado pela lib (requer `pdfkit`; `qrcode` opcional). O **XML** e o documento legalmente valido; o PDF e apenas representacao.
+
+O PDF segue o **DANFSe v2.1** da NT SE/CGNFS-e 008 v1.03 (02/12/2026) e le XML dos leiautes 1.01 e 1.02 (NT 009: chave e CNPJ alfanumericos). Inclui o bloco Simples Nacional (IBS/CBS), o aviso "NFS-e SEM VALIDADE JURIDICA" no cabecalho em homologacao, as supressoes permitidas (destinatario = tomador, nao sujeito ao ISSQN, nao optante) e a linha de PIS/COFINS so para competencia ate 2026. O DANFSe Especial (secao 3 da NT, novos fatos geradores) ainda nao e gerado.
 
 ## API
 
@@ -113,7 +129,7 @@ const pdf2 = await nfse.danfseLocal(xmlNfse);
 |--------|-----------|---------|
 | `NFSeCore.create(config)` | Cria a instancia com certificado, ambiente e municipio | `NFSeCore` |
 | `emitir(dps)` | Emite a NFS-e a partir da DPS | `EmitirResult` |
-| `consultar(chave)` | Consulta a NFS-e por chave de acesso (50 digitos) | `ConsultarResult` |
+| `consultar(chave)` | Consulta a NFS-e por chave de acesso (50 posicoes) | `ConsultarResult` |
 | `cancelar(input)` | Registra o evento de cancelamento (e101101) | `CancelarResult` |
 | `danfse(chave)` | Consulta o XML no ADN e gera o PDF do DANFSe | `Buffer` |
 | `danfseLocal(xml)` | Gera o PDF do DANFSe a partir do XML, sem chamar o ADN | `Buffer` |
@@ -124,12 +140,41 @@ Respostas nao-2xx (fora 404 na consulta) lancam `NFSeRejectError` com `statusCod
 
 | Tipo | Descricao |
 |------|-----------|
-| `DPSProps` | Declaracao de Prestacao de Servicos: serie, numero, competencia, prestador, tomador, servico, valores |
-| `PrestadorDPS` | Prestador (CNPJ/CPF, inscricao municipal, regime do Simples) |
-| `TomadorDPS` | Tomador (CNPJ/CPF, nome, contato) |
-| `ServicoDPS` | Servico (municipio de prestacao, codigo de tributacao nacional, descricao) |
-| `ValoresDPS` | Valores e tributacao do ISSQN |
+| `DPSProps` | Declaracao de Prestacao de Servicos: serie, numero, competencia, prestador, tomador, destinatario, intermediario, servico, valores, ibsCbs |
+| `PrestadorDPS` | Prestador (CNPJ/CPF/NIF, CAEPF, IM, nome, endereco, contato, regime do Simples e regime especial) |
+| `TomadorDPS` / `IntermediarioDPS` | Pessoa (CNPJ/CPF/NIF/cNaoNIF, CAEPF, IM, nome, endereco nacional ou no exterior, contato) |
+| `DestinatarioDPS` | Destinatario da operacao, quando nao e o proprio tomador (`dest`) |
+| `ServicoDPS` | Local (municipio ou pais), codigos nacional/municipal/NBS/interno, descricao, comercio exterior, obra, evento, informacoes complementares |
+| `ValoresDPS` | Valor recebido, descontos, ajuste da base (1.02), ISSQN (imunidade, exigibilidade suspensa, beneficio municipal, aliquota), tributos federais (PIS/COFINS, retencoes) e totais da Lei 12.741 |
+| `IBSCBSDps` | IBS/CBS: finalidade, indicadores, referencias, ente governamental, credito presumido, tributacao regular, diferimento, imovel/bens moveis/condominios (1.02) |
 | `CancelamentoInput` | Dados do evento de cancelamento |
+
+Todos os grupos do XSD oficial da DPS estao modelados e sao opcionais: quem nao preenche recebe o mesmo XML de antes. A DPS completa e validada nos testes contra os XSDs 1.01 e 1.02. Grupos que so existem em um leiaute (ex.: `ajusteBaseCalculo`, `imovel`, `bensMoveis`, `condominios` no 1.02; `valorServicoMoeda`, `numeroDI`, `numeroRE` do comercio exterior no 1.01) geram erro claro se usados no leiaute errado. Ainda nao modelados: `vDedRed` e `gReeRepRes` do 1.01 (substituidos por `vAjusteBC` no 1.02) e os campos da NT 009 que o XSD publicado ainda nao tem (Simples Nacional para IBS/CBS e notas de ajuste).
+
+```typescript
+await nfse.emitir({
+  serie: 1,
+  numero: 43,
+  prestador: { cnpj: '12ABC34501DE35', inscricaoMunicipal: '998877', optanteSimplesNacional: 3 },
+  tomador: { cnpj: '11222333000181', nome: 'Cliente S/A' },
+  intermediario: { cpf: '52998224725', nome: 'Corretor' },
+  servico: {
+    codigoMunicipioPrestacao: '5105606',
+    codigoTributacaoNacional: '070201',
+    codigoNbs: '115013000',
+    descricao: 'Execucao de obra',
+    obra: { codigoObra: 'OBRA-2027-01' },
+    informacoesComplementares: { pedido: 'PED-1', texto: 'Pagamento em 30 dias' }
+  },
+  valores: {
+    valorServico: 1000,
+    descontoIncondicionado: 50,
+    ajusteBaseCalculo: { valorISSQN: 80 }, // so no leiaute 1.02
+    tributosFederais: { retencaoIRRF: 15, pisCofins: { cst: '01', valorPis: 6.18, valorCofins: 28.5, tipoRetencao: 1 } },
+    totalTributosValores: { federal: 100, estadual: 0, municipal: 25 }
+  }
+});
+```
 
 ## Conceitos-chave
 

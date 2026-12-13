@@ -11,7 +11,7 @@ export function normalizeNPedRegEvento(n: string | number): string {
 }
 
 export type EventoIdParams = {
-  readonly chaveAcesso: string; // 50 dígitos da NFS-e
+  readonly chaveAcesso: string; // 50 posições da NFS-e (alfanuméricas no leiaute 1.02)
   readonly tipoEvento: string; // ex.: TP_EVENTO_CANCELAMENTO
   /** @deprecated ignorado: o Id do pedido não carrega nPedRegEvento. */
   readonly nPedRegEvento?: string | number;
@@ -19,10 +19,10 @@ export type EventoIdParams = {
 
 /**
  * Gera o atributo Id do pedido de registro de evento (infPedReg):
- * "PRE" + chave(50) + tpEvento(6) — 59 caracteres, pattern `PRE[0-9]{56}`
- * (TSIdPedRegEvt, tiposSimples_v1.00/1.01.xsd).
+ * "PRE" + chave(50) + tpEvento(6) — 59 caracteres. Pattern `PRE[0-9]{56}` no
+ * 1.00/1.01; no 1.02 a chave pode ter CNPJ e código aleatório alfanuméricos.
  */
 export function gerarIdEvento(params: EventoIdParams): string {
-  const chave = String(params.chaveAcesso).replace(/\D/g, '');
+  const chave = String(params.chaveAcesso).toUpperCase().replace(/[^0-9A-Z]/g, '');
   return `PRE${chave}${params.tipoEvento}`;
 }

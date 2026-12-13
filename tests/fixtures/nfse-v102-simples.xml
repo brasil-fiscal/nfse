@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NFS-e sintetica no leiaute 1.02 (NT 009): CNPJ alfanumerico de exemplo da RFB, sem dados reais.
+     Traz tambem os campos do Simples Nacional da NT 009 (regApIBSCBSSN, cAtvSN, vReceitaBrutaSN,
+     gTribSN) que o DANFSe v2.1 ja exige mas o XSD 1.02 de 08/12/2026 ainda nao tem. -->
+<NFSe versao="1.02" xmlns="http://www.sped.fazenda.gov.br/nfse">
+  <infNFSe Id="NFS51056062212ABC34501DE350000000000042270100001A7K93">
+    <xLocEmi>Matupá</xLocEmi>
+    <xLocPrestacao>Cuiabá</xLocPrestacao>
+    <nNFSe>42</nNFSe>
+    <cLocIncid>5103403</cLocIncid>
+    <xLocIncid>Cuiabá</xLocIncid>
+    <xTribNac>Análise e desenvolvimento de sistemas.</xTribNac>
+    <verAplic>SefinNac_1.5.0</verAplic>
+    <ambGer>2</ambGer>
+    <tpEmis>1</tpEmis>
+    <procEmi>1</procEmi>
+    <cStat>100</cStat>
+    <dhProc>2027-01-20T10:15:00-03:00</dhProc>
+    <nDFSe>42</nDFSe>
+    <emit>
+      <CNPJ>12ABC34501DE35</CNPJ>
+      <IM>998877</IM>
+      <xNome>SOFTWARE EXEMPLO LTDA</xNome>
+      <enderNac>
+        <xLgr>AV. DAS PALMEIRAS</xLgr>
+        <nro>10</nro>
+        <xCpl>SALA 2</xCpl>
+        <xBairro>CENTRO</xBairro>
+        <cMun>5105606</cMun>
+        <UF>MT</UF>
+        <CEP>78525000</CEP>
+      </enderNac>
+      <fone>66999990000</fone>
+    </emit>
+    <valores>
+      <vBC>950.00</vBC>
+      <pAliqAplic>2.00</pAliqAplic>
+      <vISSQN>19.00</vISSQN>
+      <vTotalRet>46.50</vTotalRet>
+      <vLiq>903.50</vLiq>
+    </valores>
+    <xOutInf>Inscrito no programa municipal X</xOutInf>
+    <IBSCBS>
+      <cLocalidadeIncid>5103403</cLocalidadeIncid>
+      <xLocalidadeIncid>Cuiabá</xLocalidadeIncid>
+      <valores>
+        <vBC>880.00</vBC>
+        <vReceitaBrutaSN>950.00</vReceitaBrutaSN>
+        <uf>
+          <pIBSUF>0.10</pIBSUF>
+          <pAliqEfetUF>0.10</pAliqEfetUF>
+        </uf>
+        <mun>
+          <pIBSMun>0.00</pIBSMun>
+          <pAliqEfetMun>0.00</pAliqEfetMun>
+        </mun>
+        <fed>
+          <pCBS>0.90</pCBS>
+          <pAliqEfetCBS>0.90</pAliqEfetCBS>
+        </fed>
+      </valores>
+      <totCIBS>
+        <vTotNF>912.30</vTotNF>
+        <gIBS>
+          <vIBSTot>0.88</vIBSTot>
+          <gIBSUFTot>
+            <vIBSUF>0.88</vIBSUF>
+          </gIBSUFTot>
+          <gIBSMunTot>
+            <vIBSMun>0.00</vIBSMun>
+          </gIBSMunTot>
+        </gIBS>
+        <gCBS>
+          <vCBS>7.92</vCBS>
+        </gCBS>
+        <gTribSN>
+          <pIBSSN>0.05</pIBSSN>
+          <vIBSSN>0.48</vIBSSN>
+          <pCBSSN>0.40</pCBSSN>
+          <vCBSSN>3.80</vCBSSN>
+        </gTribSN>
+      </totCIBS>
+    </IBSCBS>
+    <DPS versao="1.02">
+      <infDPS Id="DPS5105606212ABC34501DE3500001000000000000042">
+        <tpAmb>2</tpAmb>
+        <dhEmi>2027-01-20T10:14:00-03:00</dhEmi>
+        <verAplic>brasil-fiscal-nfse</verAplic>
+        <serie>00001</serie>
+        <nDPS>42</nDPS>
+        <dCompet>2027-01-20</dCompet>
+        <tpEmit>1</tpEmit>
+        <finNFSe>0</finNFSe>
+        <cLocEmi>5105606</cLocEmi>
+        <subst>
+          <chSubstda>51056062212ABC34501DE350000000000041270100001B2C34</chSubstda>
+          <cMotivo>99</cMotivo>
+          <xMotivo>Correcao do valor do servico</xMotivo>
+        </subst>
+        <prest>
+          <CNPJ>12ABC34501DE35</CNPJ>
+          <regTrib>
+            <opSimpNac>3</opSimpNac>
+            <regApTribSN>1</regApTribSN>
+            <regApIBSCBSSN>1</regApIBSCBSSN>
+            <regEspTrib>0</regEspTrib>
+          </regTrib>
+        </prest>
+        <toma>
+          <CNPJ>11222333000181</CNPJ>
+          <xNome>CLIENTE EXEMPLO S/A</xNome>
+          <end>
+            <endNac>
+              <cMun>3550308</cMun>
+              <CEP>01001000</CEP>
+            </endNac>
+            <xLgr>PRACA DA SE</xLgr>
+            <nro>1</nro>
+            <xBairro>SE</xBairro>
+          </end>
+          <email>fiscal@cliente.exemplo</email>
+        </toma>
+        <indDest>0</indDest>
+        <serv>
+          <locPrest>
+            <cLocPrestacao>5103403</cLocPrestacao>
+          </locPrest>
+          <cServ>
+            <cTribNac>010101</cTribNac>
+            <cNBS>115013000</cNBS>
+            <xDescServ>Desenvolvimento de modulo fiscal sob encomenda</xDescServ>
+            <cAtvSN>07</cAtvSN>
+          </cServ>
+          <infoCompl>
+            <xPed>PED-77</xPed>
+            <gItemPed>
+              <xItemPed>1</xItemPed>
+              <xItemPed>2</xItemPed>
+            </gItemPed>
+            <xInfComp>Pagamento via boleto em 30 dias</xInfComp>
+          </infoCompl>
+        </serv>
+        <valores>
+          <vServPrest>
+            <vServ>1000.00</vServ>
+          </vServPrest>
+          <vDescCondIncond>
+            <vDescIncond>50.00</vDescIncond>
+          </vDescCondIncond>
+          <trib>
+            <tribMun>
+              <tribISSQN>1</tribISSQN>
+              <exigSusp>
+                <tpSusp>2</tpSusp>
+                <nProcesso>000000000000000000002026000123</nProcesso>
+              </exigSusp>
+              <tpRetISSQN>1</tpRetISSQN>
+            </tribMun>
+            <tribFed>
+              <piscofins>
+                <CST>01</CST>
+                <vPis>6.50</vPis>
+                <vCofins>30.00</vCofins>
+                <tpRetPisCofins>1</tpRetPisCofins>
+              </piscofins>
+              <vRetCSLL>10.00</vRetCSLL>
+            </tribFed>
+            <totTrib>
+              <pTotTribSN>6.00</pTotTribSN>
+            </totTrib>
+          </trib>
+        </valores>
+        <IBSCBS>
+          <cIndOp>100301</cIndOp>
+          <valores>
+            <trib>
+              <CST>000</CST>
+              <cClassTrib>000001</cClassTrib>
+            </trib>
+          </valores>
+        </IBSCBS>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>

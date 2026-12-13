@@ -1,6 +1,6 @@
 export type EmitirResult = {
   readonly autorizada: boolean;
-  readonly chaveAcesso: string; // 50 dígitos, gerada pelo ADN
+  readonly chaveAcesso: string; // 50 posições (alfanuméricas no 1.02), gerada pelo ADN
   readonly idDps: string;
   readonly xmlNfse: string;     // NFS-e autorizada (descomprimida)
   readonly xmlDps: string;      // DPS assinada enviada
@@ -10,14 +10,14 @@ export type EmitirResult = {
 
 export type ConsultarResult = {
   readonly encontrada: boolean;   // false quando o ADN responde 404
-  readonly chaveAcesso: string;   // 50 dígitos
+  readonly chaveAcesso: string;   // 50 posições
   readonly xmlNfse: string;       // NFS-e (descomprimida); vazio se não encontrada
   readonly statusHttp: number;
 };
 
 export type CancelarResult = {
   readonly registrado: boolean;   // evento aceito pelo ADN
-  readonly chaveAcesso: string;   // 50 dígitos da NFS-e cancelada
+  readonly chaveAcesso: string;   // 50 posições da NFS-e cancelada
   readonly xmlEvento: string;     // XML do evento retornado (descomprimido); vazio se ausente
   readonly statusHttp: number;
 };

@@ -11,12 +11,14 @@ export class NFSeRejectError extends DFeError {
     public readonly statusCode: number,
     public readonly erros: NFSeErro[],
     /** Corpo cru da resposta do ADN (truncado), para log/diagnóstico. */
-    public readonly corpo?: string
+    public readonly corpo?: string,
+    /** O que foi rejeitado, para a mensagem (default "a DPS"). */
+    operacao = 'a DPS'
   ) {
     const first = erros[0];
     const compl = first?.complemento ? ` (${first.complemento})` : '';
     const detalhe = first ? `: [${first.codigo ?? ''}] ${first.descricao ?? ''}${compl}`.trimEnd() : '';
-    super(`ADN rejeitou a DPS (HTTP ${statusCode})${detalhe}`);
+    super(`ADN rejeitou ${operacao} (HTTP ${statusCode})${detalhe}`);
     this.name = 'NFSeRejectError';
   }
 }

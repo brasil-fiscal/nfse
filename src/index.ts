@@ -41,7 +41,34 @@ export type {
 } from './domain/dps';
 
 // Domínio (eventos)
-export type { CancelamentoInput, MotivoCancelamento } from './domain/evento';
+export type {
+  CancelamentoInput,
+  MotivoCancelamento,
+  EventoBaseInput,
+  PapelManifestacao,
+  ConfirmacaoInput,
+  RejeicaoInput,
+  MotivoRejeicao,
+  AnaliseFiscalCancelamentoInput
+} from './domain/evento';
+export { DistribuicaoNFSeUseCase } from './application/use-cases/DistribuicaoNFSeUseCase';
+export type {
+  DistribuicaoResult,
+  DistribuicaoOpcoes,
+  DocumentoDistribuido
+} from './application/use-cases/DistribuicaoNFSeUseCase';
+export {
+  ParametrosMunicipaisUseCase,
+  ConsultaCncUseCase
+} from './application/use-cases/ParametrosMunicipaisUseCase';
+export type {
+  ParametroMunicipal,
+  ConvenioMunicipal,
+  ServicoMunicipal,
+  CadastroCnc
+} from './application/use-cases/ParametrosMunicipaisUseCase';
+export type { MensagemAdn } from './application/use-cases/adn-consulta';
+export { RegistrarEventoNFSeUseCase } from './application/use-cases/CancelarNFSeUseCase';
 
 // DANFSe local (PDF a partir do XML autorizado)
 export { GerarDanfseUseCase } from './application/use-cases/GerarDanfseUseCase';
@@ -58,6 +85,7 @@ export { DefaultNFSeXmlBuilder } from './infra/xml/NFSeXmlBuilder';
 export type { NFSeXmlBuilderOptions } from './infra/xml/NFSeXmlBuilder';
 export { NFSeXmlSigner } from './infra/xml/NFSeXmlSigner';
 export { CancelamentoEventoBuilder } from './infra/xml/CancelamentoEventoBuilder';
+export { EventoNFSeBuilder, TIPOS_EVENTO_NFSE } from './infra/xml/EventoNFSeBuilder';
 export { NFSeHttpTransport } from './infra/http/NFSeHttpTransport';
 
 // Helpers
@@ -68,7 +96,8 @@ export type { EventoIdParams } from './shared/helpers/evento-id';
 export { gzipBase64, gunzipBase64 } from './shared/helpers/compression';
 
 // URLs ADN
-export { getAdnBaseUrl, ADN_ENDPOINTS } from './shared/constants/adn-urls';
+export { getAdnBaseUrl, getAdnServicoUrl, ADN_ENDPOINTS } from './shared/constants/adn-urls';
+export type { AdnServico } from './shared/constants/adn-urls';
 export type { NFSeEnvironment, LeiauteNFSe } from './shared/constants/adn-urls';
 
 // Erros

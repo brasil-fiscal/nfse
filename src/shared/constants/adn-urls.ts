@@ -52,3 +52,16 @@ export const ADN_ENDPOINTS = {
   /** Eventos da NFS-e */
   eventos: '/nfse/eventos'
 } as const;
+
+/** Serviços do ADN além da emissão (Sefin): distribuição, parametrização e CNC. */
+export type AdnServico = 'contribuintes' | 'parametrizacao' | 'cnc/consulta';
+
+const ADN_SERVICOS: Record<NFSeEnvironment, string> = {
+  homologacao: 'https://adn.producaorestrita.nfse.gov.br',
+  producao: 'https://adn.nfse.gov.br'
+};
+
+/** URL base de um serviço do ADN (ex.: https://adn.nfse.gov.br/contribuintes). */
+export function getAdnServicoUrl(environment: NFSeEnvironment, servico: AdnServico): string {
+  return `${ADN_SERVICOS[environment]}/${servico}`;
+}

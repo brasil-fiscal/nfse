@@ -33,9 +33,25 @@ export class CancelarNFSeUseCase {
   constructor(private readonly deps: CancelarNFSeDeps) {}
 
   async execute(input: CancelamentoInput): Promise<CancelarResult> {
-    const { builder, signer, certificate, transport, baseUrl } = this.deps;
+    return new RegistrarEventoNFSeUseCase(this.deps).execute(
+      input.chaveAcesso,
+      this.deps.builder.build(input)
+    );
+  }
+}
 
-    const xml = builder.build(input);
+export type RegistrarEventoDeps = Omit<CancelarNFSeDeps, 'builder'>;
+
+/**
+ * Assina e envia qualquer pedido de registro de evento (POST /nfse/{chave}/eventos).
+ * Rejeição do ADN vira NFSeRejectError.
+ */
+export class RegistrarEventoNFSeUseCase {
+  constructor(private readonly deps: RegistrarEventoDeps) {}
+
+  async execute(chaveAcesso: string, xml: string): Promise<CancelarResult> {
+    const { signer, certificate, transport, baseUrl } = this.deps;
+    const input = { chaveAcesso };
     const cert = await certificate.load();
     const signedXml = signer.sign(xml, cert);
     const pedidoRegistroEventoXmlGZipB64 = gzipBase64(signedXml);

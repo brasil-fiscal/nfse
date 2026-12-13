@@ -13,7 +13,7 @@ import { CancelarNFSeUseCase } from '../application/use-cases/CancelarNFSeUseCas
 import { GerarDanfseUseCase } from '../application/use-cases/GerarDanfseUseCase';
 import type { DanfseOptions } from '../infra/danfse/DanfseGenerator';
 import { CancelamentoEventoBuilder } from '../infra/xml/CancelamentoEventoBuilder';
-import { getAdnBaseUrl, NFSeEnvironment } from '../shared/constants/adn-urls';
+import { getAdnBaseUrl, NFSeEnvironment, LeiauteNFSe } from '../shared/constants/adn-urls';
 import { DPSProps, SubstituicaoDPS } from '../domain/dps';
 import { CancelamentoInput } from '../domain/evento';
 import {
@@ -31,6 +31,11 @@ export type NFSeCoreConfig = {
   readonly senha: string;
   readonly ambiente: NFSeAmbiente;
   readonly codigoMunicipio: string;
+  /**
+   * Leiaute da DPS/NFS-e. Default '1.01'. Use '1.02' (NT 009) para CNPJ
+   * alfanumérico; em produção ele vai para a base /v2 da Sefin Nacional.
+   */
+  readonly leiaute?: LeiauteNFSe;
   readonly xmlBuilder?: NFSeXmlBuilder;
   readonly xmlSigner?: XmlSigner;
   readonly transport?: NFSeTransport;
@@ -44,14 +49,18 @@ export class NFSeCore {
   private readonly transport: NFSeTransport;
   private readonly ambiente: NFSeAmbiente;
   private readonly codigoMunicipio: string;
+  private readonly leiaute: LeiauteNFSe;
+  private readonly baseUrl: string;
 
   private constructor(config: NFSeCoreConfig) {
+    this.leiaute = config.leiaute ?? '1.01';
     this.certificate = config.certificate ?? new A1CertificateProvider(config.pfx, config.senha);
-    this.xmlBuilder = config.xmlBuilder ?? new DefaultNFSeXmlBuilder();
+    this.xmlBuilder = config.xmlBuilder ?? new DefaultNFSeXmlBuilder({ leiaute: this.leiaute });
     this.xmlSigner = config.xmlSigner ?? new NFSeXmlSigner();
     this.transport = config.transport ?? new NFSeHttpTransport();
     this.ambiente = config.ambiente;
     this.codigoMunicipio = config.codigoMunicipio;
+    this.baseUrl = getAdnBaseUrl(this.ambiente, this.leiaute);
   }
 
   static create(config: NFSeCoreConfig): NFSeCore {
@@ -74,7 +83,7 @@ export class NFSeCore {
       signer: this.xmlSigner,
       certificate: this.certificate,
       transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
+      baseUrl: this.baseUrl
     });
 
     return useCase.execute(dpsComDefaults);
@@ -90,14 +99,14 @@ export class NFSeCore {
   }
 
   /**
-   * Consulta uma NFS-e no ADN pela chave de acesso (50 dígitos).
+   * Consulta uma NFS-e no ADN pela chave de acesso (50 posições).
    * Retorna `encontrada: false` quando o ADN responde 404.
    */
   async consultar(chaveAcesso: string): Promise<ConsultarResult> {
     const useCase = new ConsultarNFSeUseCase({
       certificate: this.certificate,
       transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
+      baseUrl: this.baseUrl
     });
 
     return useCase.execute(chaveAcesso);
@@ -111,7 +120,7 @@ export class NFSeCore {
     const useCase = new ConsultarDpsUseCase({
       certificate: this.certificate,
       transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
+      baseUrl: this.baseUrl
     });
 
     return useCase.execute(idDps);
@@ -124,7 +133,7 @@ export class NFSeCore {
     const useCase = new ConsultarEventosUseCase({
       certificate: this.certificate,
       transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
+      baseUrl: this.baseUrl
     });
 
     return useCase.execute(chaveAcesso);
@@ -141,11 +150,11 @@ export class NFSeCore {
     };
 
     const useCase = new CancelarNFSeUseCase({
-      builder: new CancelamentoEventoBuilder(),
+      builder: new CancelamentoEventoBuilder(this.leiaute),
       signer: new NFSeXmlSigner('infPedReg', 'pedRegEvento'),
       certificate: this.certificate,
       transport: this.transport,
-      baseUrl: getAdnBaseUrl(this.ambiente)
+      baseUrl: this.baseUrl
     });
 
     return useCase.execute(inputComDefaults);
@@ -167,7 +176,7 @@ export class NFSeCore {
 
   /**
    * Gera o PDF do DANFSe localmente a partir do XML da NFS-e autorizada
-   * (leiaute v2.0). Não chama o ADN; requer `pdfkit` instalado.
+   * (DANFSe v2.1, NT 008). Não chama o ADN; requer `pdfkit` instalado.
    */
   async danfseLocal(xmlNfse: string, options?: DanfseOptions): Promise<Buffer> {
     return new GerarDanfseUseCase().execute(xmlNfse, options);

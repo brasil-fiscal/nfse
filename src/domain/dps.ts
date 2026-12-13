@@ -63,7 +63,7 @@ export type IBSCBSDps = {
  * DPS com `chSubstda` preenchida, o ADN cancela a nota original e gera a substituta.
  */
 export type SubstituicaoDPS = {
-  readonly chaveSubstituida: string; // chSubstda — chave (50) da NFS-e substituída
+  readonly chaveSubstituida: string; // chSubstda — chave (50 posições) da NFS-e substituída
   readonly cMotivo?: number;         // cMotivo — código do motivo da substituição
   readonly xMotivo?: string;         // xMotivo — descrição do motivo
 };

@@ -36,6 +36,7 @@ export type { NFSeTransport, NFSeHttpResponse, NFSeBinaryResponse } from './cont
 
 // Infra
 export { DefaultNFSeXmlBuilder } from './infra/xml/NFSeXmlBuilder';
+export type { NFSeXmlBuilderOptions } from './infra/xml/NFSeXmlBuilder';
 export { NFSeXmlSigner } from './infra/xml/NFSeXmlSigner';
 export { CancelamentoEventoBuilder } from './infra/xml/CancelamentoEventoBuilder';
 export { NFSeHttpTransport } from './infra/http/NFSeHttpTransport';
@@ -49,7 +50,7 @@ export { gzipBase64, gunzipBase64 } from './shared/helpers/compression';
 
 // URLs ADN
 export { getAdnBaseUrl, ADN_ENDPOINTS } from './shared/constants/adn-urls';
-export type { NFSeEnvironment } from './shared/constants/adn-urls';
+export type { NFSeEnvironment, LeiauteNFSe } from './shared/constants/adn-urls';
 
 // Erros
 export { NFSeRejectError } from './shared/errors/NFSeRejectError';

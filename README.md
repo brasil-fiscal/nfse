@@ -29,9 +29,20 @@ const nfse = NFSeCore.create({
   pfx: readFileSync('./certificado.pfx'),
   senha: 'senha-do-certificado',
   ambiente: 'homologacao',      // 'homologacao' (producao restrita) | 'producao'
-  codigoMunicipio: '3106200'    // codigo IBGE do municipio emissor
+  codigoMunicipio: '3106200',   // codigo IBGE do municipio emissor
+  leiaute: '1.01'               // '1.01' (padrao) | '1.02' (NT 009)
 });
 ```
+
+#### Leiaute 1.01 x 1.02
+
+Em producao a Sefin Nacional roda os dois leiautes em paralelo, em bases diferentes: **1.01** em `/SefinNacional` e **1.02** (NT SE/CGNFS-e 009) em `/v2`. A producao restrita tem um endpoint so. Com `leiaute: '1.02'` a lib:
+
+- envia DPS e pedido de evento com `versao="1.02"` para a base `/v2` (em producao);
+- aceita **CNPJ alfanumerico** no prestador, no tomador e no autor do evento, e chave de acesso alfanumerica (substituicao e cancelamento);
+- move `finNFSe` e `indDest` para `infDPS` (obrigatorios; sem `ibsCbs` vao como `0`) e grava CST/cClassTrib direto em `IBSCBS/valores/trib`.
+
+O padrao continua `1.01` para nao mudar quem ja emite. Os XSDs oficiais das duas versoes estao em `schemas/`.
 
 ### Emitir
 
@@ -64,7 +75,7 @@ const resultado = await nfse.emitir({
 });
 
 console.log(resultado.autorizada);   // true
-console.log(resultado.chaveAcesso);  // 50 digitos gerados pelo ADN
+console.log(resultado.chaveAcesso);  // 50 posicoes geradas pelo ADN (alfanumericas no 1.02)
 writeFileSync('./nfse.xml', resultado.xmlNfse);
 ```
 
@@ -118,7 +129,7 @@ O PDF segue o **DANFSe v2.1** da NT SE/CGNFS-e 008 v1.03 (02/12/2026) e le XML d
 |--------|-----------|---------|
 | `NFSeCore.create(config)` | Cria a instancia com certificado, ambiente e municipio | `NFSeCore` |
 | `emitir(dps)` | Emite a NFS-e a partir da DPS | `EmitirResult` |
-| `consultar(chave)` | Consulta a NFS-e por chave de acesso (50 digitos) | `ConsultarResult` |
+| `consultar(chave)` | Consulta a NFS-e por chave de acesso (50 posicoes) | `ConsultarResult` |
 | `cancelar(input)` | Registra o evento de cancelamento (e101101) | `CancelarResult` |
 | `danfse(chave)` | Consulta o XML no ADN e gera o PDF do DANFSe | `Buffer` |
 | `danfseLocal(xml)` | Gera o PDF do DANFSe a partir do XML, sem chamar o ADN | `Buffer` |

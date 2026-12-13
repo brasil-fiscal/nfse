@@ -24,12 +24,16 @@ export function normalizeNumeroDps(numero: string | number): string {
 
 /**
  * Gera o atributo Id da DPS: "DPS" + cMun(7) + tpInsc(1) + doc(14) + serie(5) + nDPS(15).
- * Resultado sempre casa com a regex DPS[0-9]{42}.
+ * Com CNPJ numerico casa com DPS[0-9]{42}; o CNPJ alfanumerico (tpInsc 2) so
+ * e aceito no leiaute 1.02: DPS[0-9]{7}(1[0-9]{14}|2[0-9A-Z]{14})[0-9]{20}.
  */
 export function gerarIdDps(params: DpsIdParams): string {
   const cMun = String(params.codigoMunicipio).replace(/\D/g, '').padStart(7, '0');
   const tpInsc = String(params.tipoInscricao);
-  const doc = String(params.documento).replace(/\D/g, '').padStart(14, '0');
+  const doc =
+    params.tipoInscricao === 2
+      ? String(params.documento).toUpperCase().replace(/[^0-9A-Z]/g, '').padStart(14, '0')
+      : String(params.documento).replace(/\D/g, '').padStart(14, '0');
   const serie = normalizeSerieDps(params.serie);
   const nDPS = normalizeNumeroDps(params.numeroDps);
   return `DPS${cMun}${tpInsc}${doc}${serie}${nDPS}`;

@@ -1,13 +1,21 @@
-import { tag, tagGroup, formatNumber, formatDate } from '@brasil-fiscal/core';
+import { tag, tagGroup, formatNumber, formatDate, cleanCnpj } from '@brasil-fiscal/core';
 import { NFSeXmlBuilder } from '../../contracts/NFSeXmlBuilder';
 import { DPSProps, EnderecoTomadorDPS } from '../../domain/dps';
+import type { LeiauteNFSe } from '../../shared/constants/adn-urls';
 import { gerarIdDps, normalizeSerieDps } from '../../shared/helpers/dps-id';
 
 const DPS_NAMESPACE = 'http://www.sped.fazenda.gov.br/nfse';
-const DPS_VERSAO = '1.00';
+// versao da raiz <DPS>: o XSD 1.01 aceita 1.00|1.01 (a lib sempre mandou 1.00); o 1.02 so aceita 1.02.
+const VERSAO_DPS: Record<LeiauteNFSe, string> = { '1.01': '1.00', '1.02': '1.02' };
+const VER_APLIC_PADRAO = '1.00';
 
 function onlyDigits(v: string): string {
   return v.replace(/\D/g, '');
+}
+
+/** Chave da NFS-e: 50 posicoes, alfanumericas no leiaute 1.02 (NT 009). */
+function chaveNFSe(v: string): string {
+  return v.toUpperCase().replace(/[^0-9A-Z]/g, '');
 }
 
 // Elemento nDPS não aceita zero à esquerda (TSNumDPS: [1-9]{1}[0-9]{0,14}).
@@ -44,8 +52,20 @@ function buildEnderecoTomador(e?: EnderecoTomadorDPS): string {
   );
 }
 
+export type NFSeXmlBuilderOptions = {
+  /** Leiaute da DPS. Default '1.01'. */
+  readonly leiaute?: LeiauteNFSe;
+};
+
 export class DefaultNFSeXmlBuilder implements NFSeXmlBuilder {
+  private readonly leiaute: LeiauteNFSe;
+
+  constructor(options: NFSeXmlBuilderOptions = {}) {
+    this.leiaute = options.leiaute ?? '1.01';
+  }
+
   build(dps: DPSProps): string {
+    const v102 = this.leiaute === '1.02';
     const dhEmi = dps.dataEmissao ?? new Date();
     const ambiente = dps.ambiente ?? 2;
     const cLocEmi = dps.codigoMunicipioEmissor ?? '';
@@ -73,7 +93,7 @@ export class DefaultNFSeXmlBuilder implements NFSeXmlBuilder {
     const prest = tagGroup(
       'prest',
       (dps.prestador.cnpj
-        ? tag('CNPJ', onlyDigits(dps.prestador.cnpj))
+        ? tag('CNPJ', cleanCnpj(dps.prestador.cnpj))
         : tag('CPF', onlyDigits(dps.prestador.cpf ?? ''))) +
         tag('IM', dps.prestador.inscricaoMunicipal) +
         regTrib
@@ -84,7 +104,7 @@ export class DefaultNFSeXmlBuilder implements NFSeXmlBuilder {
     // consumidor não identificado — para não gerar <toma> sem id (rejeição E1235).
     const tomaId = dps.tomador
       ? dps.tomador.cnpj
-        ? tag('CNPJ', onlyDigits(dps.tomador.cnpj))
+        ? tag('CNPJ', cleanCnpj(dps.tomador.cnpj))
         : dps.tomador.cpf
           ? tag('CPF', onlyDigits(dps.tomador.cpf))
           : ''
@@ -133,38 +153,43 @@ export class DefaultNFSeXmlBuilder implements NFSeXmlBuilder {
     const subst = dps.substituicao
       ? tagGroup(
           'subst',
-          tag('chSubstda', onlyDigits(dps.substituicao.chaveSubstituida)) +
+          tag('chSubstda', chaveNFSe(dps.substituicao.chaveSubstituida)) +
             (dps.substituicao.cMotivo !== undefined ? tag('cMotivo', dps.substituicao.cMotivo) : '') +
             tag('xMotivo', dps.substituicao.xMotivo)
         )
       : '';
 
+    // 1.02 (NT 009): finNFSe e indDest saem de IBSCBS e viram obrigatorios em infDPS.
+    // Sem grupo IBS/CBS: NFS-e regular (0) e destinatario = tomador (0).
     const infDPS =
       `<infDPS Id="${id}">` +
       tag('tpAmb', ambiente) +
       tag('dhEmi', formatDate(dhEmi)) +
-      tag('verAplic', dps.versaoAplicativo ?? DPS_VERSAO) +
+      tag('verAplic', dps.versaoAplicativo ?? VER_APLIC_PADRAO) +
       tag('serie', normalizeSerieDps(dps.serie)) +
       tag('nDPS', numeroDpsElemento(dps.numero)) +
       tag('dCompet', dps.competencia ?? dataCompetencia(dhEmi)) +
       tag('tpEmit', dps.tipoEmitente ?? 1) +
+      (v102 ? tag('finNFSe', dps.ibsCbs?.finNFSe ?? '0') : '') +
       tag('cLocEmi', cLocEmi) +
       subst +
       prest +
       toma +
+      (v102 ? tag('indDest', dps.ibsCbs?.indDest ?? 0) : '') +
       serv +
       valores +
-      this.buildIBSCBS(dps) +
+      (v102 ? this.buildIBSCBS102(dps) : this.buildIBSCBS(dps)) +
       `</infDPS>`;
 
     return (
       `<?xml version="1.0" encoding="UTF-8"?>` +
-      `<DPS xmlns="${DPS_NAMESPACE}" versao="${DPS_VERSAO}">` +
+      `<DPS xmlns="${DPS_NAMESPACE}" versao="${VERSAO_DPS[this.leiaute]}">` +
       infDPS +
       `</DPS>`
     );
   }
 
+  /** Leiaute 1.01: finNFSe/cIndOp/indDest + valores/trib/gIBSCBS(CST, cClassTrib). */
   private buildIBSCBS(dps: DPSProps): string {
     const ibs = dps.ibsCbs;
     if (!ibs) return '';
@@ -174,5 +199,13 @@ export class DefaultNFSeXmlBuilder implements NFSeXmlBuilder {
       'IBSCBS',
       tag('finNFSe', ibs.finNFSe) + tag('cIndOp', ibs.cIndOp) + tag('indDest', ibs.indDest) + valores
     );
+  }
+
+  /** Leiaute 1.02: cIndOp + valores/trib(CST, cClassTrib) — item 2.16 da NT 009. */
+  private buildIBSCBS102(dps: DPSProps): string {
+    const ibs = dps.ibsCbs;
+    if (!ibs) return '';
+    const trib = tagGroup('trib', tag('CST', ibs.cst) + tag('cClassTrib', ibs.cClassTrib));
+    return tagGroup('IBSCBS', tag('cIndOp', ibs.cIndOp) + tagGroup('valores', trib));
   }
 }

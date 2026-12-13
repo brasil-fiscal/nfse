@@ -2,7 +2,9 @@
 
 Lib open-source em TypeScript para emissao de **NFSe (Nota Fiscal de Servico Eletronica)** no Brasil. Padrao Nacional (ADN / SEFIN Nacional). Parte do ecossistema [`@brasil-fiscal`](https://github.com/brasil-fiscal).
 
-> **Status: Beta.** Emissao, consulta, cancelamento e geracao do DANFSe implementados e cobertos por testes. Os detalhes de leiaute (formato exato de alguns campos e do Id do evento) devem ser validados contra o ambiente de producao restrita do ADN antes do uso em producao.
+> **Status: Beta.** Emissao, substituicao, consulta, eventos do contribuinte (cancelamento, manifestacao e analise fiscal), distribuicao do ADN, parametros municipais, CNC e DANFSe implementados e cobertos por testes.
+>
+> **Verificado na producao restrita (12/2026):** eventos (cancelamento, confirmacao, rejeicao e analise fiscal) aceitos no schema e na assinatura nos leiautes 1.01 e 1.02; distribuicao por NSU, primeiro NSU, parametros municipais e CNC respondendo. A emissao de DPS 1.02 passou no schema mas foi barrada pela propria producao restrita ao checar a revogacao da cadeia ICP-Brasil (E0715, `RevocationStatusUnknown`); ainda falta uma NFS-e autorizada de ponta a ponta.
 
 ## O que eh a NFS-e Padrao Nacional?
 
@@ -30,7 +32,7 @@ const nfse = NFSeCore.create({
   senha: 'senha-do-certificado',
   ambiente: 'homologacao',      // 'homologacao' (producao restrita) | 'producao'
   codigoMunicipio: '3106200',   // codigo IBGE do municipio emissor
-  leiaute: '1.01'               // '1.01' (padrao) | '1.02' (NT 009)
+  leiaute: '1.02'               // '1.01' | '1.02' (NT 009); padrao: 1.01 em producao, 1.02 em homologacao
 });
 ```
 
@@ -42,7 +44,7 @@ Em producao a Sefin Nacional roda os dois leiautes em paralelo, em bases diferen
 - aceita **CNPJ alfanumerico** no prestador, no tomador e no autor do evento, e chave de acesso alfanumerica (substituicao e cancelamento);
 - move `finNFSe` e `indDest` para `infDPS` (obrigatorios; sem `ibsCbs` vao como `0`) e grava CST/cClassTrib direto em `IBSCBS/valores/trib`.
 
-O padrao continua `1.01` para nao mudar quem ja emite. Os XSDs oficiais das duas versoes estao em `schemas/`.
+Em producao o padrao continua `1.01` para nao mudar quem ja emite. Em **homologacao** o padrao e `1.02`: a producao restrita, que tem um endpoint so, passou a validar DPS e eventos contra o 1.02 e recusa `versao` 1.00/1.01 com E1235 (verificado em 12/2026). Pelo mesmo motivo, em homologacao os pedidos de evento vao sempre com `versao="1.02"`, mesmo com `leiaute: '1.01'`. Os XSDs oficiais das duas versoes estao em `schemas/`.
 
 ### Emitir
 
@@ -104,6 +106,59 @@ const cancelamento = await nfse.cancelar({
 });
 console.log(cancelamento.registrado); // true
 ```
+
+### Manifestacao e analise fiscal (eventos)
+
+```typescript
+const base = { chaveAcesso, autorCnpj: '50516724000160' };
+
+await nfse.confirmar({ ...base, papel: 'tomador' });           // e203202 (prestador e202201, intermediario e204203)
+await nfse.rejeitar({ ...base, papel: 'tomador', cMotivo: 9,   // e203206 (prestador e202205, intermediario e204207)
+  xMotivo: 'Valor diferente do contratado' });                 // xMotivo opcional; cMotivo 1 a 5 ou 9
+await nfse.solicitarAnaliseCancelamento({ ...base, cMotivo: 2, // e101103: cancelamento fora do prazo
+  xMotivo: 'Servico nao prestado, cancelamento fora do prazo' });
+```
+
+Os eventos de fisco/sistema (deferimento e indeferimento da analise, confirmacao tacita, anulacao da rejeicao, cancelamento/bloqueio por oficio) e o cancelamento por substituicao (gerado na `substituir`) nao sao enviados pelo contribuinte.
+
+### NFS-e recebidas (distribuicao do ADN)
+
+NFS-e e eventos em que a empresa e emitente, tomadora ou intermediaria, por NSU:
+
+```typescript
+let nsu = 0; // guarde o ultimo NSU entre execucoes
+const lote = await nfse.distribuicaoPorNsu(nsu);
+for (const doc of lote.documentos) {
+  doc.tipoDocumento; // 'NFSE' | 'EVENTO' | ...
+  doc.tipoEvento;    // 'CANCELAMENTO', 'CONFIRMACAO_TOMADOR'... (eventos)
+  doc.xml;           // XML descomprimido
+}
+nsu = lote.ultimoNsu;
+
+await nfse.distribuicaoPorNsu(0, { cnpjConsulta: '50516724000241' }); // filial (mesmo CNPJ base) ou com procuracao
+await nfse.primeiroNsu('2026-12-01');                                 // comecar a partir de uma data
+await nfse.distribuicaoEventos(chaveAcesso);                          // eventos de uma NFS-e
+```
+
+Sem `cnpjConsulta`/`cpfConsulta`, a lib consulta a inscricao do proprio certificado (a producao restrita responde REJEICAO sem erro ao pedido sem esse parametro). `lote.status` e `NENHUM_DOCUMENTO_LOCALIZADO` quando nao ha nada novo (HTTP 404 do ADN nao vira erro).
+
+### Parametros municipais e cadastro (CNC)
+
+```typescript
+const p = nfse.parametrosMunicipais;
+await p.convenio('5103403');                          // aderente ao ambiente/emissor nacional?
+await p.servicos('5103403', new Date());              // servicos com aliquota
+await p.aliquota('5103403', '010101', new Date());    // codigo: nacional (6) [+ municipal (3)] -> 01.01.01.000
+await p.historicoAliquotas('5103403', '010101');
+await p.regimesEspeciais('5103403', '010101', new Date());
+await p.retencoes('5103403', new Date());
+await p.excecoesRetencao('5103403', new Date());
+await p.beneficio('5103403', numeroBeneficio, new Date());
+
+await nfse.consultarCadastro({ inscricaoFederal: '50516724000160' }); // Cadastro Nacional de Contribuintes
+```
+
+Parametro nao cadastrado (ou municipio sem convenio ativo) volta com `encontrado: false` e a `mensagem` do ADN.
 
 ### DANFSe (PDF)
 

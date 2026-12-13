@@ -18,7 +18,26 @@ export type {
   EnderecoTomadorDPS,
   ServicoDPS,
   ValoresDPS,
-  SubstituicaoDPS
+  SubstituicaoDPS,
+  IBSCBSDps,
+  DataDPS,
+  IdentificacaoDPS,
+  EnderecoDPS,
+  EnderecoExteriorDPS,
+  EnderecoSimplesDPS,
+  PessoaDPS,
+  IntermediarioDPS,
+  DestinatarioDPS,
+  ComercioExteriorDPS,
+  ObraDPS,
+  EventoDPS,
+  InformacoesComplementaresDPS,
+  DocumentoAjusteBCDPS,
+  AjusteBaseCalculoDPS,
+  PisCofinsDPS,
+  TributosFederaisDPS,
+  ImovelDPS,
+  CondominiosDPS
 } from './domain/dps';
 
 // Domínio (eventos)

@@ -140,12 +140,41 @@ Respostas nao-2xx (fora 404 na consulta) lancam `NFSeRejectError` com `statusCod
 
 | Tipo | Descricao |
 |------|-----------|
-| `DPSProps` | Declaracao de Prestacao de Servicos: serie, numero, competencia, prestador, tomador, servico, valores |
-| `PrestadorDPS` | Prestador (CNPJ/CPF, inscricao municipal, regime do Simples) |
-| `TomadorDPS` | Tomador (CNPJ/CPF, nome, contato) |
-| `ServicoDPS` | Servico (municipio de prestacao, codigo de tributacao nacional, descricao) |
-| `ValoresDPS` | Valores e tributacao do ISSQN |
+| `DPSProps` | Declaracao de Prestacao de Servicos: serie, numero, competencia, prestador, tomador, destinatario, intermediario, servico, valores, ibsCbs |
+| `PrestadorDPS` | Prestador (CNPJ/CPF/NIF, CAEPF, IM, nome, endereco, contato, regime do Simples e regime especial) |
+| `TomadorDPS` / `IntermediarioDPS` | Pessoa (CNPJ/CPF/NIF/cNaoNIF, CAEPF, IM, nome, endereco nacional ou no exterior, contato) |
+| `DestinatarioDPS` | Destinatario da operacao, quando nao e o proprio tomador (`dest`) |
+| `ServicoDPS` | Local (municipio ou pais), codigos nacional/municipal/NBS/interno, descricao, comercio exterior, obra, evento, informacoes complementares |
+| `ValoresDPS` | Valor recebido, descontos, ajuste da base (1.02), ISSQN (imunidade, exigibilidade suspensa, beneficio municipal, aliquota), tributos federais (PIS/COFINS, retencoes) e totais da Lei 12.741 |
+| `IBSCBSDps` | IBS/CBS: finalidade, indicadores, referencias, ente governamental, credito presumido, tributacao regular, diferimento, imovel/bens moveis/condominios (1.02) |
 | `CancelamentoInput` | Dados do evento de cancelamento |
+
+Todos os grupos do XSD oficial da DPS estao modelados e sao opcionais: quem nao preenche recebe o mesmo XML de antes. A DPS completa e validada nos testes contra os XSDs 1.01 e 1.02. Grupos que so existem em um leiaute (ex.: `ajusteBaseCalculo`, `imovel`, `bensMoveis`, `condominios` no 1.02; `valorServicoMoeda`, `numeroDI`, `numeroRE` do comercio exterior no 1.01) geram erro claro se usados no leiaute errado. Ainda nao modelados: `vDedRed` e `gReeRepRes` do 1.01 (substituidos por `vAjusteBC` no 1.02) e os campos da NT 009 que o XSD publicado ainda nao tem (Simples Nacional para IBS/CBS e notas de ajuste).
+
+```typescript
+await nfse.emitir({
+  serie: 1,
+  numero: 43,
+  prestador: { cnpj: '12ABC34501DE35', inscricaoMunicipal: '998877', optanteSimplesNacional: 3 },
+  tomador: { cnpj: '11222333000181', nome: 'Cliente S/A' },
+  intermediario: { cpf: '52998224725', nome: 'Corretor' },
+  servico: {
+    codigoMunicipioPrestacao: '5105606',
+    codigoTributacaoNacional: '070201',
+    codigoNbs: '115013000',
+    descricao: 'Execucao de obra',
+    obra: { codigoObra: 'OBRA-2027-01' },
+    informacoesComplementares: { pedido: 'PED-1', texto: 'Pagamento em 30 dias' }
+  },
+  valores: {
+    valorServico: 1000,
+    descontoIncondicionado: 50,
+    ajusteBaseCalculo: { valorISSQN: 80 }, // so no leiaute 1.02
+    tributosFederais: { retencaoIRRF: 15, pisCofins: { cst: '01', valorPis: 6.18, valorCofins: 28.5, tipoRetencao: 1 } },
+    totalTributosValores: { federal: 100, estadual: 0, municipal: 25 }
+  }
+});
+```
 
 ## Conceitos-chave
 

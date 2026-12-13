@@ -59,7 +59,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@brasil-fiscal/core": "^1.7.0"
+    "@brasil-fiscal/core": "^1.9.0"
   },
   "peerDependencies": {
     "pdfkit": ">=0.13.0",

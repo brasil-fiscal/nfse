@@ -7,8 +7,8 @@ export type { DanfseData, DanfsePessoa } from '../../infra/danfse/xml-parser';
 export type { DanfseOptions } from '../../infra/danfse/DanfseGenerator';
 
 /**
- * Gera o PDF do DANFSe (leiaute v2.0 do Sistema Nacional) a partir do XML da
- * NFS-e autorizada, sem depender do endpoint /danfse do ADN (instável).
+ * Gera o PDF do DANFSe v2.1 (NT SE/CGNFS-e 008 v1.03) a partir do XML da NFS-e
+ * autorizada (leiautes 1.01 e 1.02). A API /danfse do ADN foi descontinuada.
  * Não precisa de certificado. Requer `pdfkit`; `qrcode` é opcional (sem ele a
  * URL de consulta sai em texto no lugar do QR Code).
  */

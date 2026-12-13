@@ -103,9 +103,14 @@ writeFileSync('./danfse.pdf', pdf);
 
 // Com o XML em maos (ex.: resultado.xmlNfse), sem chamar o ADN
 const pdf2 = await nfse.danfseLocal(xmlNfse);
+
+// Marcas d'agua e canhoto (opcional na NT 008)
+const pdf3 = await nfse.danfseLocal(xmlNfse, { cancelada: true, substituida: false, canhoto: false });
 ```
 
 > A API de DANFSe do ADN (`GET /danfse/{chave}`) foi descontinuada pela NT 008/2026: o PDF agora e sempre gerado pela lib (requer `pdfkit`; `qrcode` opcional). O **XML** e o documento legalmente valido; o PDF e apenas representacao.
+
+O PDF segue o **DANFSe v2.1** da NT SE/CGNFS-e 008 v1.03 (02/12/2026) e le XML dos leiautes 1.01 e 1.02 (NT 009: chave e CNPJ alfanumericos). Inclui o bloco Simples Nacional (IBS/CBS), o aviso "NFS-e SEM VALIDADE JURIDICA" no cabecalho em homologacao, as supressoes permitidas (destinatario = tomador, nao sujeito ao ISSQN, nao optante) e a linha de PIS/COFINS so para competencia ate 2026. O DANFSe Especial (secao 3 da NT, novos fatos geradores) ainda nao e gerado.
 
 ## API
 
